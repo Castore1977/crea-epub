@@ -1,0 +1,84 @@
+name: Validate, Build Docs & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Validate Python syntax and shell scripts
+        run: |
+          python -m py_compile crea_epub.py build_windows_portable.py tests/test_crea_epub.py
+          bash -n install.sh uninstall.sh
+
+      - name: Run unit test suite
+        run: |
+          python -m unittest discover -s tests -v
+
+  build-docs-and-release:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install pandoc and weasyprint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc weasyprint
+
+      - name: Build Italian Manual PDF
+        run: |
+          pandoc README.it.md docs/it/installazione.md docs/it/guida-uso.md \
+            --from=gfm --pdf-engine=weasyprint \
+            --css=.github/pdf-style.css \
+            --metadata title="Crea EPUB — Manuale Utente (IT)" \
+            --toc --toc-depth=2 \
+            -o Manuale_IT.pdf
+
+      - name: Build English Manual PDF
+        run: |
+          pandoc README.md docs/en/installation.md docs/en/user-guide.md \
+            --from=gfm --pdf-engine=weasyprint \
+            --css=.github/pdf-style.css \
+            --metadata title="Crea EPUB — User Manual (EN)" \
+            --toc --toc-depth=2 \
+            -o Manual_EN.pdf
+
+      - name: Package clean source archive
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          git archive --format=tar.gz --prefix="crea-epub-${VERSION}/" -o "crea-epub-${VERSION}.tar.gz" HEAD
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          name: "Crea EPUB ${{ github.ref_name }}"
+          generate_release_notes: true
+          files: |
+            Manuale_IT.pdf
+            Manual_EN.pdf
+            crea-epub-*.tar.gz

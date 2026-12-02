@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets & Environment
+.env
+.env.local
+*.secret
+
+# User input/output books (keep folder structure via .gitkeep)
+Input/*
+!Input/.gitkeep
+Output/*
+!Output/.gitkeep
+
+# Portable Windows builds & caches
+build_cache/
+CreaEpub_Windows_Portable/
+CreaEpub_Windows_Portable.zip
+dist/
+build/
+*.zip
+*.tar.gz
+*.pdf
+*.epub
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Agent / Orchestrator artifacts
+.orchestrator/
+.agents/
+conductor/
+dashboard.html
+orchestrator.py
